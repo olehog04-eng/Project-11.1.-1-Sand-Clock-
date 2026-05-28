@@ -1,5 +1,5 @@
 # Project-11.1.-1-Sand-Clock-
-Проект з програмування (11. 1. 1) "Піщаний годинник" 
+# Проект з програмування (11. 1. 1) "Піщаний годинник"
 from tkinter import *
 # Створення вікна
 root = Tk()
@@ -28,17 +28,23 @@ draw = ImageDraw.Draw(img)
 draw.polygon((240, 250, 180, 170, 320, 170, 260, 250, 320, 330, 180, 330),
         (0, 0, 0, 0), (0, 0, 0, 255), 2)# повна прозорість)
 # Перетворення для tkinter
-a = None
+# a = None
 a = ImageTk.PhotoImage(img)
 # canva1.create_image(image=a)
 c_0 = canva1.create_rectangle(0, 400, 500, 500, fill = "white", width=0, outline = "white")
-c = canva1.create_image(250, 250, anchor="center", image=a) 
+c = canva1.create_image(250, 250, anchor="center", image=a)
 sand_clock2 = canva1.create_polygon(points2, outline = "black", fill = "", width = 2, tags = "sand_clock")
+sand_clock_initial_coords = canva1.coords(sand_clock2)
 # Створення перегородки
 canva1.create_line(260, 250, 210, 250, width = 5, tags = "partition")
 canva1.create_oval(200, 245, 210, 255, width = 2, fill = "black", tags = "partition")
 canva1.create_line(260, 250, 260, 260, width = 4, fill = "black", tags = "partition")
 canva1.tag_raise("partition")
+# ЗБЕРЕЖЕННЯ ПОЧАТКОВОГО СТАНУ PARTITION
+partition_initial_coords = {}
+
+for item in canva1.find_withtag("partition"):
+    partition_initial_coords[item] = canva1.coords(item)
 
 # Анімація відкривання
 def animate_partition1():
@@ -267,8 +273,11 @@ def reset():
     global current_progress
     global paused_time
     global animation_id
+    global current_angle
+    current_angle = 0
     running = False
-    canva1.delete(sand_11)
+    # canva1.delete(sand_11)
+    canva1.coords(sand_11, 0, 0, 0, 0)
     canva1.tag_raise(sand1)
     canva1.tag_raise(sand2)
     canva1.tag_raise(curtain1)
@@ -280,6 +289,10 @@ def reset():
     a = ImageTk.PhotoImage(img)
     canva1.itemconfig(c, image=a)
     canva1.coords(c, 250, 250)
+    canva1.coords(sand_clock2, *sand_clock_initial_coords)
+    # ВІДНОВЛЕННЯ PARTITION
+    for item, coords in partition_initial_coords.items():
+        canva1.coords(item, *coords)
     canva1.tag_raise(sand_clock2)
     canva1.tag_raise("partition")
     if animation_id is not None:
@@ -309,7 +322,7 @@ def reset():
 flipping = False
 import math
 current_angle = 0
-from PIL import ImageTk
+# from PIL import ImageTk
 import math
 from PIL import ImageTk
 current_angle = 0
@@ -317,9 +330,12 @@ sand_11 = canva1.create_rectangle(0, 0, 0, 0, fill=sand_color, outline="white", 
 def rotate_180(steps=60, delay=15):
     if running:
         return
+    # if canva1.coords(curtain1) == (180, 170, 320, 190):
+    #     return
     global current_angle
     global a
     global img
+    canva1.itemconfig(sand_11, fill=sand_color)
     draw.polygon((240, 250, 260, 250, 320, 170, 180, 170),
                  (255, 255, 255, 255), (0, 0, 0, 255), 2)
     a = ImageTk.PhotoImage(img)
@@ -336,6 +352,13 @@ def rotate_180(steps=60, delay=15):
     cx, cy = canva1.coords(c)
     # ПОЧАТКОВІ КООРДИНАТИ POLYGON
     original_coords = canva1.coords(sand_clock2)
+    # ЗБЕРЕЖЕННЯ ПОЧАТКОВИХ КООРДИНАТ PARTITION
+    partition_items = canva1.find_withtag("partition")
+
+    partition_original_coords = {}
+
+    for item in partition_items:
+        partition_original_coords[item] = canva1.coords(item)
     # ПОЧАТКОВІ КООРДИНАТИ RECTANGLE
     start_coords = canva1.coords(sand_11)
     x1, y1, x2, y2 = start_coords
@@ -346,6 +369,8 @@ def rotate_180(steps=60, delay=15):
     def animate(step):
         global current_angle
         global a
+        # global flipping_opportunity
+        # flipping = True
         # ПРОГРЕС
         t = step / steps
         # КУТ
@@ -370,6 +395,26 @@ def rotate_180(steps=60, delay=15):
             ry = dx * math.sin(angle) + dy * math.cos(angle)
             new_coords.extend([rx + cx, ry + cy])
         canva1.coords(sand_clock2, *new_coords)
+        # ПОВОРОТ PARTITION У ТОЙ САМИЙ КАДР
+        for item in partition_items:
+
+            coords = partition_original_coords[item]
+
+            rotated_coords = []
+
+            for i in range(0, len(coords), 2):
+                x = coords[i]
+                y = coords[i + 1]
+
+                dx = x - cx
+                dy = y - cy
+
+                rx = dx * math.cos(angle) - dy * math.sin(angle)
+                ry = dx * math.sin(angle) + dy * math.cos(angle)
+
+                rotated_coords.extend([rx + cx, ry + cy])
+
+            canva1.coords(item, *rotated_coords)
         # РУХ ПРЯМОКУТНИКА ВГОРУ
         new_y = y1 + (target_y - y1) * t
         if new_y == 250:
@@ -377,8 +422,11 @@ def rotate_180(steps=60, delay=15):
         canva1.coords(sand_11, x1, new_y, x2, new_y + height)
         if step < steps:
             root.after(delay, lambda: animate(step + 1))
+        else:
+            current_angle = (current_angle + 180) % 360
 
     animate(0)
+    # flipping_opportunity = False
 start_button = (Button(root, bd = 2, text="Start", command = start).place(x = 275,
             y = 525, width = 50, height = 50))
 stop_button = (Button(root, bd = 2, text="Stop", command = stop).place(x = 325,
@@ -386,6 +434,10 @@ stop_button = (Button(root, bd = 2, text="Stop", command = stop).place(x = 325,
 flip_button = (Button(root, bd = 2, text="Flip", command = rotate_180).place(x = 375,
             y = 525, width = 50, height = 50))
 reset_button = (Button(root, bd = 2, text="Reset", command = reset).place(x = 425,
+            y = 525, width = 50, height = 50))
+canva1.pack()
+
+root.mainloop()).place(x = 425,
             y = 525, width = 50, height = 50))
 canva1.pack()
 
